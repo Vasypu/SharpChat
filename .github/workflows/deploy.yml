@@ -1,13 +1,19 @@
-name: Build SharpChat
+name: SharpChat CI/CD
 
 on:
   push:
-    branches: [master]
-  pull_request:
-    branches: [master]
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sharpchat-deploy
+  cancel-in-progress: false
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
 
     steps:
@@ -19,14 +25,56 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Restore
+      - name: Restore Server
         run: dotnet restore src/SharpChat.Server/MessengerServer.csproj
 
-      - name: Build Server
-        run: dotnet build src/SharpChat.Server/MessengerServer.csproj --configuration Release --no-restore
+      - name: Restore Client
+        run: dotnet restore src/SharpChat.Client/Messenger.BlazorClient.csproj
 
       - name: Publish Server
-        run: dotnet publish src/SharpChat.Server/MessengerServer.csproj --configuration Release --no-build --output ./publish/server
+        run: dotnet publish src/SharpChat.Server/MessengerServer.csproj -c Release --no-restore -o ./publish/server
 
       - name: Publish Client
-        run: dotnet publish src/SharpChat.Client/Messenger.BlazorClient.csproj --configuration Release --output ./publish/client
+        run: dotnet publish src/SharpChat.Client/Messenger.BlazorClient.csproj -c Release --no-restore -o ./publish/client
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload Client and Server
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          SSH_CMD="ssh -i $HOME/.ssh/id_ed25519 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+
+          rsync -az --delete \
+            -e "$SSH_CMD" \
+            ./publish/client/ \
+            "$DEPLOY_USER@$DEPLOY_HOST:/tmp/sharpchat-deploy/client/"
+
+          rsync -az --delete \
+            -e "$SSH_CMD" \
+            ./publish/server/ \
+            "$DEPLOY_USER@$DEPLOY_HOST:/tmp/sharpchat-deploy/server/"
+
+      - name: Deploy on VM
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          ssh -i "$HOME/.ssh/id_ed25519" \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "sudo /usr/local/sbin/deploy-sharpchat"
