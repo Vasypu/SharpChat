@@ -1,0 +1,32 @@
+name: Build SharpChat
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore src/SharpChat.Server/MessengerServer.csproj
+
+      - name: Build Server
+        run: dotnet build src/SharpChat.Server/MessengerServer.csproj --configuration Release --no-restore
+
+      - name: Publish Server
+        run: dotnet publish src/SharpChat.Server/MessengerServer.csproj --configuration Release --no-build --output ./publish/server
+
+      - name: Publish Client
+        run: dotnet publish src/SharpChat.Client/Messenger.BlazorClient.csproj --configuration Release --output ./publish/client
