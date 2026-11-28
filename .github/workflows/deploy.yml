@@ -60,7 +60,7 @@ jobs:
 
           rsync -az --delete \
             -e "$SSH_CMD" \
-            ./publish/client/ \
+            ./publish/client/wwwroot/ \
             "$DEPLOY_USER@$DEPLOY_HOST:/tmp/sharpchat-deploy/client/"
 
           rsync -az --delete \
