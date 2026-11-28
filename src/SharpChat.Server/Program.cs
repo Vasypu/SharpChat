@@ -10,28 +10,33 @@ builder.Services.AddOpenApi();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IUserIdProvider, CustomUserIdProvider>();
 
-builder.Services.AddCors(options =>
+if (builder.Environment.IsDevelopment())
 {
-    options.AddPolicy("AllowAllMessenger", policy =>
+    var allowedOrigins = builder.Configuration
+        .GetSection("Cors:AllowedOrigins")
+        .Get<string[]>() ?? [];
+
+    builder.Services.AddCors(options =>
     {
-        policy.SetIsOriginAllowed(origin => true) // Разрешает любой IP (и localhost, и 192.168.x.x)
-            .AllowAnyMethod()
-            .AllowAnyHeader()
-            .AllowCredentials();
+        options.AddPolicy("DevelopmentCors", policy =>
+        {
+            policy
+                .WithOrigins(allowedOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
+        });
     });
-});
+}
 
 var app = builder.Build();
-
-app.UseCors("BlazorPolicy");
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseCors("DevelopmentCors");
 }
-
-app.UseCors("AllowAllMessenger");
 
 // Маппим наш хаб на определенный URL-адрес
 app.MapHub<ChatHub>("/chathub");

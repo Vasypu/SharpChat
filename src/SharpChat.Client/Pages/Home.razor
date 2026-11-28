@@ -8,6 +8,7 @@
 @inject IStorageService Storage
 @inject P2PChatService P2PChatService
 @implements IAsyncDisposable
+@inject IConfiguration Configuration
 
 <div class="messenger-app">
     
@@ -163,8 +164,13 @@
 
         try
         {
-            var uri = new Uri(Navigation.Uri);
-            var hubUrl = $"{uri.Scheme}://{uri.Host}:7138/chathub?username={Uri.EscapeDataString(currentUserName)}";
+            var backendUrl = Configuration["BackendUrl"];
+
+            var hubUrl = string.IsNullOrWhiteSpace(backendUrl)
+                ? new Uri(new Uri(Navigation.BaseUri),
+                    $"chathub?username={Uri.EscapeDataString(currentUserName)}").ToString()
+                : new Uri(new Uri(backendUrl.TrimEnd('/') + "/"),
+                    $"chathub?username={Uri.EscapeDataString(currentUserName)}").ToString();
 
             // Настройка SignalR с передачей username в Query String
             hubConnection = new HubConnectionBuilder()
