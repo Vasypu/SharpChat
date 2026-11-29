@@ -52,78 +52,92 @@
     }
     else
     {
-        <div class="messenger-container">
+        <div class="messenger-container @(selectedContact != null ? "chat-open" : "")">
 
-            <div class="sidebar">
-                <div class="sidebar-header">
-                    <h4>@currentUserName (Вы)</h4>
-                    <small class="text-muted">Статус: @ConnectionStatusText</small>
-                </div>
-                <div class="contacts-list">
-                    @foreach (var contact in contacts)
-                    {
-                        <div class="contact-item @(selectedContact == contact ? "active" : "")" 
-                             @onclick="() => SelectContact(contact)">
-                            <div class="contact-avatar">@(string.IsNullOrEmpty(contact.Name) ? "?" : contact.Name[0].ToString().ToUpper())</div>
-                            <div class="contact-info">
-                                <div class="contact-name">@contact.Name</div>
-                                <div class="contact-last-msg">
-                                    @(contact.Messages.LastOrDefault()?.Content ?? "Нет сообщений")
-                                </div>
-                            </div>
-                        </div>
-                    }
-                    @if (!contacts.Any())
-                    {
-                        <div class="p-3 text-muted text-center" style="font-size: 0.9em;">
-                            Пока никто не подключен. Откройте вкладку в другом браузере и введите другой ник!
-                        </div>
-                    }
-                </div>
-            </div>
-
-            <div class="chat-area">
-                @if (selectedContact != null)
-                {
-                    <div class="chat-header" style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                        <h4>💬 @selectedContact.Name</h4>
-                        <span class="connection-status-badge @ConnectionStatusClass">
-                            ● @ConnectionStatusText
-                        </span>
-                    </div>
-
-                    <div class="chat-history">
-                        @foreach (var msg in selectedContact.Messages)
-                        {
-                            <div class="message-wrapper @(msg.IsOwnMessage ? "own-wrapper" : "their-wrapper")">
-                                <div class="message-bubble @(msg.IsOwnMessage ? "own" : "their")">
-                                    <div class="message-text">@msg.Content</div>
-                                    <div class="message-time">@msg.Timestamp</div>
-                                </div>
-                            </div>
-                        }
-                    </div>
-
-                    <div class="chat-input-panel">
-                        <input @bind="messageText" @bind:event="oninput" @onkeyup="HandleKeyPress" 
-                               placeholder="Написать сообщение..." class="form-control" 
-                               disabled="@(hubConnection?.State != HubConnectionState.Connected)" />
-                        <button @onclick="SendMessage" 
-                                disabled="@(string.IsNullOrWhiteSpace(messageText) || hubConnection?.State != HubConnectionState.Connected)" 
-                                class="btn-send">
-                            ▶
-                        </button>
-                    </div>
-                }
-                else
-                {
-                    <div class="no-chat-selected">
-                        <p>Выберите, кому хотите написать из списка слева 👈</p>
-                    </div>
-                }
-            </div>
-
+    <!-- САЙДБАР -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h4>@currentUserName (Вы)</h4>
+            <small style="opacity:0.85">Статус: @ConnectionStatusText</small>
         </div>
+        <div class="contacts-list">
+            @foreach (var contact in contacts)
+            {
+                <div class="contact-item @(selectedContact == contact ? "active" : "")" 
+                     @onclick="() => SelectContact(contact)">
+                    <div class="contact-avatar">
+                        @(string.IsNullOrEmpty(contact.Name) ? "?" : contact.Name[0].ToString().ToUpper())
+                    </div>
+                    <div class="contact-info">
+                        <div class="contact-name">@contact.Name</div>
+                        <div class="contact-last-msg">
+                            @(contact.Messages.LastOrDefault()?.Content ?? "Нет сообщений")
+                        </div>
+                    </div>
+                </div>
+            }
+            @if (!contacts.Any())
+            {
+                <div class="p-3 text-muted text-center" style="font-size: 0.9em;">
+                    Пока никто не подключен. Откройте вкладку в другом браузере и введите другой ник!
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- ОБЛАСТЬ ЧАТА -->
+    <div class="chat-area">
+        @if (selectedContact != null)
+        {
+            <div class="chat-header">
+                <!-- Кнопка "Назад" (видна только на мобилках) -->
+                <button class="back-btn" @onclick="CloseChat" title="Назад к списку">
+                    ←
+                </button>
+
+                <h4>💬 @selectedContact.Name</h4>
+
+                <span class="connection-status-badge @ConnectionStatusClass">
+                    ● @ConnectionStatusText
+                </span>
+            </div>
+
+            <div class="chat-history">
+                @foreach (var msg in selectedContact.Messages)
+                {
+                    <div class="message-wrapper @(msg.IsOwnMessage ? "own-wrapper" : "their-wrapper")">
+                        <div class="message-bubble @(msg.IsOwnMessage ? "own" : "their")">
+                            <div class="message-text">@msg.Content</div>
+                            <div class="message-time">@msg.Timestamp</div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="chat-input-panel">
+                <input @bind="messageText" 
+                       @bind:event="oninput" 
+                       @onkeyup="HandleKeyPress" 
+                       placeholder="Написать сообщение..." 
+                       class="form-control" 
+                       disabled="@(hubConnection?.State != HubConnectionState.Connected)" />
+                <button @onclick="SendMessage" 
+                        disabled="@(string.IsNullOrWhiteSpace(messageText) || hubConnection?.State != HubConnectionState.Connected)" 
+                        class="btn-send">
+                    ▶
+                </button>
+            </div>
+        }
+        else
+        {
+            <div class="no-chat-selected">
+                <p>Выберите, кому хотите написать из списка слева 👈</p>
+            </div>
+        }
+    </div>
+
+</div>
+        
     }
 </div>
 
@@ -415,6 +429,11 @@
                 // IsSynced остается false — сообщение будет доотправлено при реконнекте
             }
         }
+    }
+    
+    private void CloseChat()
+    {
+        selectedContact = null;
     }
 
     private async Task RetrySendUnsyncedMessagesAsync()
