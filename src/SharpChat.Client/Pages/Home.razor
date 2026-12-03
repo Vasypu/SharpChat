@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.SignalR.Client
 @using Messenger.BlazorClient.Services
 @using Messenger.BlazorClient.Models.StorageModels
+@using System.Reflection
 @inject NavigationManager Navigation
 @inject IStorageService Storage
 @inject P2PChatService P2PChatService
@@ -57,8 +58,13 @@
     <!-- САЙДБАР -->
     <div class="sidebar">
         <div class="sidebar-header">
-            <h4>@currentUserName (Вы)</h4>
-            <small style="opacity:0.85">Статус: @ConnectionStatusText</small>
+            <div class="sidebar-user-info">
+                <h4>@currentUserName (Вы)</h4>
+                <small style="opacity:0.85">Статус: @ConnectionStatusText</small>
+            </div>
+            <span class="app-version" title="Версия приложения и коммит">
+                v@(BuildInfo.Version) · @BuildInfo.Commit
+            </span>
         </div>
         <div class="contacts-list">
             @foreach (var contact in contacts)
@@ -151,6 +157,27 @@
 
     private List<Contact> contacts = new();
     private Contact? selectedContact;
+
+    private static readonly (string Version, string Commit) BuildInfo = ReadBuildInfo();
+
+    private static (string Version, string Commit) ReadBuildInfo()
+    {
+        var informational = typeof(Home).Assembly
+            .GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false)
+            .OfType<AssemblyInformationalVersionAttribute>()
+            .FirstOrDefault()?.InformationalVersion ?? string.Empty;
+
+        var parts = informational.Split('+', 2);
+        var version = string.IsNullOrWhiteSpace(parts[0]) ? "1.0.0" : parts[0];
+
+        var commit = "local";
+        if (parts.Length > 1 && !string.IsNullOrWhiteSpace(parts[1]))
+        {
+            commit = parts[1].Length > 7 ? parts[1][..7] : parts[1];
+        }
+
+        return (version, commit);
+    }
 
     private string ConnectionStatusText => hubConnection?.State switch
     {

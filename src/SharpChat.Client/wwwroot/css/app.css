@@ -88,10 +88,30 @@ body {
     background: #0088cc;
     color: white;
     flex-shrink: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+.sidebar-user-info {
+    min-width: 0;
 }
 .sidebar-header h4 {
     margin: 0 0 4px 0;
     font-size: 1.15rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.app-version {
+    flex-shrink: 0;
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.2;
+    padding-top: 2px;
+    opacity: 0.85;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 .contacts-list {
     flex: 1;
