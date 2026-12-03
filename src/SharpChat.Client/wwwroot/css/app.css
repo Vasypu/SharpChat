@@ -1,24 +1,41 @@
 /* ===== БАЗОВЫЕ СТИЛИ ===== */
 /* Фиксируем страницу по высоте вьюпорта: прокручиваться должны
    только внутренние списки (контакты и история чата). */
-html,
+html {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+/* position: fixed на body — единственный надёжный способ убрать
+   прокрутку/rubber-band всей страницы в iOS Safari. */
 body {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
     height: 100%;
     margin: 0;
     padding: 0;
     overflow: hidden;
     overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
 }
 
 #app {
+    width: 100%;
     height: 100%;
     overflow: hidden;
 }
 
 .messenger-app {
+    /* Фиксируем приложение по вьюпорту, чтобы Safari не прокручивал документ */
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
     height: 100vh;  /* fallback */
     height: 100dvh; /* корректная высота на мобильных (с учётом панелей браузера) */
-    width: 100%;
     display: flex;
     background-color: #eef2f5;
     overflow: hidden;
@@ -353,6 +370,7 @@ body {
 
     .chat-header {
         padding: 10px 12px;
+        padding-top: max(10px, env(safe-area-inset-top, 0px));
     }
 
     .chat-history {
@@ -375,6 +393,7 @@ body {
 
     .sidebar-header {
         padding: 14px 16px;
+        padding-top: max(14px, env(safe-area-inset-top, 0px));
     }
 }
 
