@@ -10,6 +10,7 @@
 @inject P2PChatService P2PChatService
 @implements IAsyncDisposable
 @inject IConfiguration Configuration
+@inject IJSRuntime JS
 
 <div class="messenger-app">
     
@@ -121,13 +122,17 @@
             </div>
 
             <div class="chat-input-panel">
-                <input @bind="messageText" 
+                <input @ref="messageInput"
+                       @bind="messageText" 
                        @bind:event="oninput" 
                        @onkeyup="HandleKeyPress" 
                        placeholder="Написать сообщение..." 
                        class="form-control" 
+                       enterkeyhint="send"
                        disabled="@(hubConnection?.State != HubConnectionState.Connected)" />
                 <button @onclick="SendMessage" 
+                        @onmousedown:preventDefault
+                        @onpointerdown:preventDefault
                         disabled="@(string.IsNullOrWhiteSpace(messageText) || hubConnection?.State != HubConnectionState.Connected)" 
                         class="btn-send">
                     ▶
@@ -157,6 +162,28 @@
 
     private List<Contact> contacts = new();
     private Contact? selectedContact;
+    private ElementReference messageInput;
+
+    private static readonly (string Version, string Commit) BuildInfo = ReadBuildInfo();
+
+    private static (string Version, string Commit) ReadBuildInfo()
+    {
+        var informational = typeof(Home).Assembly
+            .GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false)
+            .OfType<AssemblyInformationalVersionAttribute>()
+            .FirstOrDefault()?.InformationalVersion ?? string.Empty;
+
+        var parts = informational.Split('+', 2);
+        var version = string.IsNullOrWhiteSpace(parts[0]) ? "1.0.0" : parts[0];
+
+        var commit = "local";
+        if (parts.Length > 1 && !string.IsNullOrWhiteSpace(parts[1]))
+        {
+            commit = parts[1].Length > 7 ? parts[1][..7] : parts[1];
+        }
+
+        return (version, commit);
+    }
 
     private static readonly (string Version, string Commit) BuildInfo = ReadBuildInfo();
 
@@ -420,6 +447,8 @@
             var textToSend = messageText;
             messageText = string.Empty;
 
+            await FocusMessageInputAsync();
+
             // Сохраняем сообщение локально с IsSynced=false до отправки
             var dbMessage = new Message
             {
@@ -513,6 +542,17 @@
         if (e.Key == "Enter")
         {
             await SendMessage();
+        }
+    }
+
+    private async Task FocusMessageInputAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("sharpChat.focusElement", messageInput);
+        }
+        catch
+        {
         }
     }
 
