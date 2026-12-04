@@ -40,6 +40,29 @@
                 } catch (e) {
                     element.focus();
                 }
+            },
+            forceUpdate: async function () {
+                try {
+                    if ('serviceWorker' in navigator) {
+                        const registrations = await navigator.serviceWorker.getRegistrations();
+                        await Promise.all(registrations.map(r => r.unregister()));
+                    }
+                } catch (e) {
+                    console.warn('Service worker unregister failed', e);
+                }
+
+                try {
+                    if ('caches' in window) {
+                        const keys = await caches.keys();
+                        await Promise.all(keys.map(key => caches.delete(key)));
+                    }
+                } catch (e) {
+                    console.warn('Cache clearing failed', e);
+                }
+
+                const url = new URL(window.location.href);
+                url.searchParams.set('v', Date.now().toString());
+                window.location.replace(url.toString());
             }
         };
     </script>

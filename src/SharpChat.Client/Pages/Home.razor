@@ -56,6 +56,43 @@
     {
         <div class="messenger-container @(selectedContact != null ? "chat-open" : "")">
 
+    <!-- НАВИГАЦИОННАЯ ПАНЕЛЬ -->
+    <aside class="app-nav">
+        <div class="app-nav-brand" title="SharpChat">
+            <span class="app-nav-logo">SC</span>
+            <span class="app-nav-brand-text">SharpChat</span>
+        </div>
+
+        <nav class="app-nav-links">
+            <NavLink class="app-nav-link" href="" Match="NavLinkMatch.All" title="Чаты">
+                <svg class="app-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm2 5a1 1 0 0 0 0 2h12a1 1 0 1 0 0-2H6Zm0 4a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2H6Z"/>
+                </svg>
+                <span class="app-nav-label">Чаты</span>
+            </NavLink>
+
+            <button type="button" class="app-nav-link app-nav-link--disabled" title="Настройки (скоро)" disabled>
+                <svg class="app-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9.4 5.6-1.8-.3a7.6 7.6 0 0 1-.7 1.7l1.1 1.4a1 1 0 0 1-.1 1.3l-1.1 1.1a1 1 0 0 1-1.3.1l-1.4-1.1a7.6 7.6 0 0 1-1.7.7l-.3 1.8a1 1 0 0 1-1 .8h-1.6a1 1 0 0 1-1-.8l-.3-1.8a7.6 7.6 0 0 1-1.7-.7l-1.4 1.1a1 1 0 0 1-1.3-.1l-1.1-1.1a1 1 0 0 1-.1-1.3l1.1-1.4a7.6 7.6 0 0 1-.7-1.7l-1.8-.3a1 1 0 0 1-.8-1v-1.6a1 1 0 0 1 .8-1l1.8-.3a7.6 7.6 0 0 1 .7-1.7L4.6 6.4a1 1 0 0 1 .1-1.3l1.1-1.1a1 1 0 0 1 1.3-.1l1.4 1.1a7.6 7.6 0 0 1 1.7-.7l.3-1.8a1 1 0 0 1 1-.8h1.6a1 1 0 0 1 1 .8l.3 1.8a7.6 7.6 0 0 1 1.7.7l1.4-1.1a1 1 0 0 1 1.3.1l1.1 1.1a1 1 0 0 1 .1 1.3l-1.1 1.4a7.6 7.6 0 0 1 .7 1.7l1.8.3a1 1 0 0 1 .8 1v1.6a1 1 0 0 1-.8 1Z"/>
+                </svg>
+                <span class="app-nav-label">Настройки</span>
+            </button>
+
+            <button type="button" class="app-nav-link" title="Принудительно обновить приложение с сервера" @onclick="ForceUpdateAsync">
+                <svg class="app-nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/>
+                </svg>
+                <span class="app-nav-label">Обновить</span>
+            </button>
+        </nav>
+
+        <div class="app-nav-footer">
+            <span class="app-version" title="Версия приложения и коммит">
+                v@(BuildInfo.Version) · @BuildInfo.Commit
+            </span>
+        </div>
+    </aside>
+
     <!-- САЙДБАР -->
     <div class="sidebar">
         <div class="sidebar-header">
@@ -63,9 +100,6 @@
                 <h4>@currentUserName (Вы)</h4>
                 <small style="opacity:0.85">Статус: @ConnectionStatusText</small>
             </div>
-            <span class="app-version" title="Версия приложения и коммит">
-                v@(BuildInfo.Version) · @BuildInfo.Commit
-            </span>
         </div>
         <div class="contacts-list">
             @foreach (var contact in contacts)
@@ -142,7 +176,7 @@
         else
         {
             <div class="no-chat-selected">
-                <p>Выберите, кому хотите написать из списка слева 👈</p>
+                <p>Выберите чат для общения 👈</p>
             </div>
         }
     </div>
@@ -532,6 +566,18 @@
         }
         catch
         {
+        }
+    }
+
+    private async Task ForceUpdateAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("sharpChat.forceUpdate");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Ошибка при принудительном обновлении приложения: {ex.Message}");
         }
     }
 
